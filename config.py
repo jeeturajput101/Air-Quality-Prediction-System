@@ -9,13 +9,12 @@ class Config:
     # missing env var never ships a guessable key. Set SECRET_KEY in
     # production to keep sessions valid across restarts.
     SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
-    # SQLite for development. For MySQL set DATABASE_URL, e.g.
-    # mysql+pymysql://user:pass@localhost/airquality
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL",
-        "sqlite:///" + os.path.join(BASE_DIR, "instance", "air_quality.db"),
+    # SQLite database path (override with the DATABASE_PATH env var, e.g.
+    # for tests or a different data directory).
+    DATABASE_PATH = os.environ.get(
+        "DATABASE_PATH",
+        os.path.join(BASE_DIR, "instance", "air_quality.db"),
     )
-    SQLALCHEMY_TRACK_MODIFICATIONS = False
     UPLOAD_FOLDER = os.path.join(BASE_DIR, "dataset", "uploads")
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB
     MODEL_DIR = os.path.join(BASE_DIR, "models", "saved_model")

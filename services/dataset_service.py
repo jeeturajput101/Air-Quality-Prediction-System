@@ -1,6 +1,7 @@
 """Dataset access helpers: load, validate, aggregate the sample dataset."""
 
 import os
+import time
 
 import pandas as pd
 
@@ -85,6 +86,15 @@ def validate_upload(file_storage):
         return None, ("Missing required pollutant columns: "
                       + ", ".join(missing)
                       + ". Required: pm25, pm10, no2, so2, co, o3")
+    # Coerce pollutant/weather columns to numeric and require usable PM
+    # values, otherwise downstream AQI computation would fail.
+    for col in ["pm25", "pm10", "no2", "so2", "co", "o3",
+                "temperature", "humidity"]:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+    df = df.dropna(subset=["pm25", "pm10"])
+    if df.empty:
+        return None, "No rows contain valid pm25/pm10 values."
     return df, None
 
 
@@ -94,7 +104,10 @@ def save_uploaded_dataset(user_id, file_storage, df):
         os.path.dirname(BASE_DATASET), "uploads")
     os.makedirs(upload_dir, exist_ok=True)
     safe_name = os.path.basename(file_storage.filename).replace(" ", "_")
-    filepath = os.path.join(upload_dir, f"{user_id}_{safe_name}")
+    # Timestamp suffix prevents same-name re-uploads from overwriting the
+    # file that earlier DB rows still point to.
+    filepath = os.path.join(
+        upload_dir, f"{user_id}_{int(time.time())}_{safe_name}")
     file_storage.stream.seek(0)
     file_storage.save(filepath)
     did = database.execute_db(
@@ -103,4 +116,25 @@ def save_uploaded_dataset(user_id, file_storage, df):
            VALUES (?,?,?,?,?,?)""",
         (user_id, safe_name, filepath, len(df), len(df.columns),
          ",".join(df.columns)))
+
+    # Persist the rows into pollution_records so uploaded data is queryable
+    # (previously the table stayed empty and only the CSV was kept).
+    aqi_vals = compute_aqi(df)
+    ts_col = ("timestamp" if "timestamp" in df.columns
+              else "date" if "date" in df.columns else None)
+    pollutant_cols = ["pm25", "pm10", "no2", "so2", "co", "o3",
+                      "temperature", "humidity"]
+    rows = []
+    for rec, aqi in zip(df.to_dict("records"), aqi_vals):
+        ts = rec.get(ts_col) if ts_col else None
+        rows.append((
+            did, rec.get("city"), None if ts is None or ts != ts else str(ts),
+            *[rec.get(c) for c in pollutant_cols], float(aqi)))
+    if rows:
+        database.execute_many_db(
+            """INSERT INTO pollution_records
+               (dataset_id, city, timestamp, pm25, pm10, no2, so2, co, o3,
+                temperature, humidity, aqi)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+            rows)
     return did, filepath

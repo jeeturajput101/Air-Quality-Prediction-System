@@ -1,8 +1,8 @@
-"""Load the trained model and produce AQI predictions.
+"""Load the trained next-day AQI forecast model and produce predictions.
 
-The forecasting contract: predict AQI at time t from pollutant/weather
-readings *at time t* plus calendar features. No future pollutant values
-are used as inputs.
+The forecasting contract: predict AQI for day t+h from the latest pollutant/
+weather readings (day t), the calendar of the target day, and a per-city
+baseline AQI. No future pollutant values are used as inputs.
 """
 
 import json
@@ -43,26 +43,66 @@ def aqi_category(aqi):
     return "Severe", "#7f1d1d"
 
 
-def predict_aqi(pm25, pm10, no2, so2, co, o3,
-                temperature=None, humidity=None,
-                timestamp=None):
-    """Predict AQI for a single observation. Returns dict or None."""
+def _to_float(value):
+    try:
+        if value is None:
+            return None
+        v = float(value)
+        return v if np.isfinite(v) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def predict_aqi(pm25, pm10, no2=None, so2=None, co=None, o3=None,
+                temperature=None, humidity=None, timestamp=None,
+                city=None, horizon_days=1):
+    """Forecast AQI `horizon_days` after `timestamp` (default: tomorrow).
+
+    `pm25`/`pm10` are the latest observed readings; missing optional values
+    fall back to the training medians stored in the model metadata.
+    Returns a dict or None when no trained model is available.
+    """
     model, meta = load_model()
     if model is None or meta is None:
         return None
 
-    ts = pd.to_datetime(timestamp, errors="coerce") if timestamp else pd.Timestamp.now()
-    row = {
-        "pm25": pm25, "pm10": pm10, "no2": no2, "so2": so2,
-        "co": co, "o3": o3,
-        "temperature": temperature, "humidity": humidity,
-        "hour": ts.hour, "day_of_week": ts.day_of_week,
-        "month": ts.month, "day_of_year": ts.day_of_year,
+    ts = pd.to_datetime(timestamp, errors="coerce") if timestamp else pd.NaT
+    if pd.isna(ts):
+        ts = pd.Timestamp.now()
+    try:
+        horizon = max(1, min(int(horizon_days), 30))
+    except (TypeError, ValueError):
+        horizon = 1
+    target_day = ts.normalize() + pd.Timedelta(days=horizon)
+
+    medians = meta.get("feature_medians", {})
+    city_means = meta.get("city_mean_aqi", {})
+    global_mean = meta.get("global_mean_aqi", 100.0)
+
+    observed = {
+        "pm25": _to_float(pm25), "pm10": _to_float(pm10),
+        "no2": _to_float(no2), "so2": _to_float(so2),
+        "co": _to_float(co), "o3": _to_float(o3),
+        "temperature": _to_float(temperature),
+        "humidity": _to_float(humidity),
     }
-    feats = meta["features"]
-    X = np.array([[row.get(f, np.nan) for f in feats]], dtype=float)
-    # Fill any missing optional feature with training median (0-safe).
-    X = np.nan_to_num(X, nan=0.0)
+
+    row = {}
+    for feat in meta["features"]:
+        if feat == "city_mean_aqi":
+            row[feat] = float(city_means.get(city, global_mean))
+        elif feat == "target_dow":
+            row[feat] = float(target_day.dayofweek)
+        elif feat == "target_month":
+            row[feat] = float(target_day.month)
+        elif feat == "target_doy":
+            row[feat] = float(target_day.dayofyear)
+        else:
+            row[feat] = observed.get(feat)
+            if row[feat] is None:
+                row[feat] = medians.get(feat, 0.0)
+
+    X = np.array([[row[f] for f in meta["features"]]], dtype=float)
     aqi = float(model.predict(X)[0])
     aqi = max(0.0, min(500.0, aqi))
     category, color = aqi_category(aqi)
@@ -71,4 +111,6 @@ def predict_aqi(pm25, pm10, no2, so2, co, o3,
         "category": category,
         "color": color,
         "model": meta.get("model_name"),
+        "horizon_days": horizon,
+        "forecast_for": target_day.strftime("%Y-%m-%d"),
     }

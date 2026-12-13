@@ -55,3 +55,11 @@ CREATE TABLE IF NOT EXISTS reports (
     filepath    TEXT NOT NULL,
     created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Indexes for the per-user lookups used on every authenticated page.
+CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+CREATE INDEX IF NOT EXISTS idx_datasets_user ON uploaded_datasets(user_id);
+CREATE INDEX IF NOT EXISTS idx_pollution_dataset ON pollution_records(dataset_id);
+CREATE INDEX IF NOT EXISTS idx_history_user ON prediction_history(user_id);
+CREATE INDEX IF NOT EXISTS idx_reports_user ON reports(user_id);

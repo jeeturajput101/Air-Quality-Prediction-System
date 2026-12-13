@@ -43,3 +43,10 @@ def execute_db(query, args=()):
     cur = db.execute(query, args)
     db.commit()
     return cur.lastrowid
+
+
+def execute_many_db(query, rows):
+    """Run an INSERT ... executemany and commit once."""
+    db = get_db()
+    db.executemany(query, rows)
+    db.commit()

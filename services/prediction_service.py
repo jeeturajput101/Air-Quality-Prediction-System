@@ -7,15 +7,15 @@ from models.predict import predict_aqi
 
 
 def run_prediction(user_id, city, values, horizon="next_day",
-                   timestamp=None):
-    """Predict AQI from pollutant inputs and record it in history."""
+                   timestamp=None, horizon_days=1):
+    """Forecast AQI `horizon_days` ahead and record it in history."""
     result = predict_aqi(
         pm25=values.get("pm25"), pm10=values.get("pm10"),
         no2=values.get("no2"), so2=values.get("so2"),
         co=values.get("co"), o3=values.get("o3"),
         temperature=values.get("temperature"),
         humidity=values.get("humidity"),
-        timestamp=timestamp,
+        timestamp=timestamp, city=city, horizon_days=horizon_days,
     )
     if result is None:
         return None

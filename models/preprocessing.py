@@ -1,9 +1,11 @@
 """Data loading and preprocessing for the AQI forecasting pipeline.
 
-Forecasting setup: the model predicts AQI for day t using pollutant and
-weather measurements *at time t* plus calendar features derived from the
-timestamp. To avoid leakage we never feed future pollutant values; the
-production path (predict.py) supplies same-day sensor readings.
+Forecasting setup: the model predicts NEXT-DAY AQI. Features describe the
+latest observation (day t): pollutant and weather measurements plus a
+city-level baseline, and the calendar of the TARGET day (t+1). The target
+is the AQI computed for day t+1. This avoids the leakage of the earlier
+same-day setup, where AQI was predicted from the very PM2.5/PM10 values
+that deterministically produce it.
 """
 
 import os
@@ -18,6 +20,15 @@ BASE_DATASET = os.path.join(
 
 POLLUTANTS = ["pm25", "pm10", "no2", "so2", "co", "o3"]
 WEATHER = ["temperature", "humidity"]
+
+# Calendar features of the TARGET day (t+1). Hour is excluded: the bundled
+# data is daily, so hour carries no information and would mismatch between
+# training (midnight timestamps) and inference (current time).
+TARGET_CAL_FEATURES = ["target_dow", "target_month", "target_doy"]
+
+# Feature columns used by the next-day forecast model, in stable order.
+FORECAST_FEATURES = POLLUTANTS + WEATHER + TARGET_CAL_FEATURES + [
+    "city_mean_aqi"]
 
 
 def load_dataset(path=BASE_DATASET):
@@ -91,3 +102,53 @@ def feature_columns(df):
     cols = [c for c in POLLUTANTS + WEATHER +
             ["hour", "day_of_week", "month", "day_of_year"] if c in df.columns]
     return cols
+
+
+def _obs_timestamps(df):
+    """Best-effort parse of the observation timestamp/date column."""
+    if "timestamp" in df.columns:
+        return pd.to_datetime(df["timestamp"], errors="coerce")
+    if "date" in df.columns:
+        return pd.to_datetime(df["date"], errors="coerce")
+    return pd.Series(pd.NaT, index=df.index)
+
+
+def build_forecast_frame(df):
+    """Build the supervised frame for next-day AQI forecasting.
+
+    Returns a DataFrame with:
+      - feature columns: today's pollutants/weather and target-day calendar
+        features (``city_mean_aqi`` is added later by the trainer — it must
+        be computed on the train split only to avoid leakage)
+      - ``target_aqi``: AQI observed on the following day for the same city
+      - ``_city`` / ``_ts``: grouping/sort helpers (not model features)
+
+    Rows without a following observation (last row per city) are dropped.
+    """
+    df = clean(df)
+    if df.empty:
+        return df
+    df["aqi"] = compute_aqi(df)
+    df["_ts"] = _obs_timestamps(df)
+    df["_city"] = (df["city"].fillna("Default Station")
+                   if "city" in df.columns else "Default Station")
+    df = df.sort_values(["_city", "_ts"], kind="stable").reset_index(drop=True)
+
+    # Fill any remaining gaps in pollutants with column medians so the
+    # feature matrix has no NaNs.
+    for col in POLLUTANTS + WEATHER:
+        if col in df.columns:
+            df[col] = df[col].fillna(df[col].median()).fillna(0.0)
+
+    grouped = df.groupby("_city", sort=False)
+    df["target_aqi"] = grouped["aqi"].shift(-1)
+
+    target_day = (df["_ts"] + pd.Timedelta(days=1)).dt.normalize()
+    df["target_dow"] = target_day.dt.dayofweek
+    df["target_month"] = target_day.dt.month
+    df["target_doy"] = target_day.dt.dayofyear
+    for col, default in (("target_dow", 2), ("target_month", 6),
+                         ("target_doy", 160)):
+        df[col] = df[col].fillna(default)
+
+    return df.dropna(subset=["target_aqi"]).reset_index(drop=True)

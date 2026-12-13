@@ -1,8 +1,8 @@
 """Report generation: CSV exports and PDF summaries via ReportLab."""
 
 import csv
-import io
 import os
+import time
 
 from flask import current_app
 
@@ -13,7 +13,7 @@ from services.dataset_service import get_main_df, daily_series
 def _report_path(user_id, kind, ext):
     report_dir = current_app.config["REPORT_DIR"]
     os.makedirs(report_dir, exist_ok=True)
-    return os.path.join(report_dir, f"{kind}_{user_id}_{int(__import__('time').time())}.{ext}")
+    return os.path.join(report_dir, f"{kind}_{user_id}_{int(time.time())}.{ext}")
 
 
 def export_pollution_csv(user_id, period="daily"):

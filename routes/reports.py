@@ -4,6 +4,7 @@ from flask import (Blueprint, flash, g, redirect, render_template,
                    request, send_from_directory, url_for)
 
 from routes.auth import login_required
+from routes.throttle import rate_limit
 from services.report_service import (export_pollution_csv,
                                      export_predictions_csv,
                                      export_summary_pdf, user_reports)
@@ -19,6 +20,7 @@ def index():
 
 @bp.route("/generate", methods=["POST"])
 @login_required
+@rate_limit(10, 3600)
 def generate():
     kind = request.form.get("kind")
     try:

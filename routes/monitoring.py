@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify, render_template, request
 
 from routes.auth import login_required
+from routes.throttle import rate_limit
 from services.dataset_service import available_cities, city_df, daily_series
 from services.live_data_service import get_live_snapshot
 
@@ -38,6 +39,7 @@ def index():
 
 @bp.route("/api/live")
 @login_required
+@rate_limit(60, 60)
 def api_live():
     """JSON endpoint for the current real-time snapshot of a city."""
     cities = available_cities()

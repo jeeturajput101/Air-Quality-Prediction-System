@@ -72,6 +72,13 @@ python app.py
 
 Open http://127.0.0.1:5000 — register an account and explore the dashboard.
 
+For production, serve with a real WSGI server instead of `app.py`, e.g.:
+
+```bash
+waitress-serve --call app:create_app --host=0.0.0.0 --port=8000
+# or on Linux: gunicorn -w 4 -b 0.0.0.0:8000 "app:create_app()"
+```
+
 ## Dataset
 
 `dataset/air_quality.csv` is a **synthetic sample dataset** (~174,000 daily
@@ -82,10 +89,14 @@ research use — see `dataset/README.md` for the expected format.
 
 ## ML pipeline
 
-- **Features**: PM2.5, PM10, NO₂, SO₂, CO, O₃, temperature, humidity, and
-  calendar features (hour, day-of-week, month, day-of-year)
-- **Target**: AQI computed from PM2.5/PM10 via piecewise-linear sub-indices
-- **Split**: chronological (last 20% = test) to prevent data leakage
+- **Task**: next-day AQI forecasting — predict tomorrow's AQI from today's
+  pollutant/weather readings, the target day's calendar features, and a
+  per-city baseline AQI (no leakage: AQI is never predicted from the same
+  PM2.5/PM10 values that define it)
+- **Features**: PM2.5, PM10, NO₂, SO₂, CO, O₃, temperature, humidity,
+  target-day calendar (day-of-week, month, day-of-year), city mean AQI
+- **Split**: chronological *within each city* (last 20% of every city's
+  timeline = test) to prevent data leakage
 - **Models compared**: Linear Regression, Decision Tree, Random Forest,
   Gradient Boosting — best by R² is saved with Joblib
 - **Metrics**: MAE, RMSE, R² — stored in `model_metadata.json` and shown in reports
@@ -114,5 +125,5 @@ pytest tests/
   clearly labeled "Real-time"; charts and reports still use the bundled
   historical sample dataset or user uploads and are labeled accordingly.
 - Health recommendations are general educational information, not medical advice.
-- For MySQL, set `DATABASE_URL` in the environment (SQLAlchemy URI); the
-  default is SQLite at `instance/air_quality.db`.
+- For a different SQLite location set `DATABASE_PATH` in the environment;
+  the default is `instance/air_quality.db`.
