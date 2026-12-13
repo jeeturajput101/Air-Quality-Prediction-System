@@ -4,6 +4,7 @@ import os
 import time
 
 import pandas as pd
+from flask import current_app
 
 from database import db as database
 from database.schema import normalize_columns, missing_required
@@ -100,8 +101,7 @@ def validate_upload(file_storage):
 
 def save_uploaded_dataset(user_id, file_storage, df):
     """Persist uploaded CSV to disk and record metadata in SQLite."""
-    upload_dir = os.path.join(
-        os.path.dirname(BASE_DATASET), "uploads")
+    upload_dir = current_app.config["UPLOAD_FOLDER"]
     os.makedirs(upload_dir, exist_ok=True)
     safe_name = os.path.basename(file_storage.filename).replace(" ", "_")
     # Timestamp suffix prevents same-name re-uploads from overwriting the

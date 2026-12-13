@@ -14,6 +14,11 @@ def create_app(config_class=Config):
     for key in ("UPLOAD_FOLDER", "MODEL_DIR", "REPORT_DIR"):
         os.makedirs(app.config[key], exist_ok=True)
 
+    # SQLite database path (defaults to instance/air_quality.db).
+    app.config.setdefault(
+        "DATABASE_PATH",
+        os.path.join(app.root_path, "instance", "air_quality.db"),
+    )
     os.makedirs(os.path.dirname(app.config["DATABASE_PATH"]), exist_ok=True)
 
     app.teardown_appcontext(close_db)
