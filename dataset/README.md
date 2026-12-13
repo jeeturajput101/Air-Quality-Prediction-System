@@ -2,7 +2,7 @@
 
 ## air_quality.csv
 
-Bundled **sample** dataset: ~174,000 daily records across **238 cities**
+Bundled **sample** dataset: ~174,000 daily records across **236 cities**
 covering every state and union territory of India (all state/UT capitals
 plus major cities) for 2023–2024. City ordering is date-major so the
 chronological train/test split is leakage-free.
