@@ -26,11 +26,3 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
     # Set FLASK_SECURE_COOKIES=1 when serving over HTTPS.
     SESSION_COOKIE_SECURE = os.environ.get("FLASK_SECURE_COOKIES") == "1"
-
-
-class DevelopmentConfig(Config):
-    DEBUG = True
-
-
-class ProductionConfig(Config):
-    DEBUG = False

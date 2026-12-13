@@ -7,7 +7,7 @@ import time
 from flask import current_app
 
 from database import db as database
-from services.dataset_service import get_main_df, daily_series
+from services.dataset_service import daily_series
 
 
 def _report_path(user_id, kind, ext):

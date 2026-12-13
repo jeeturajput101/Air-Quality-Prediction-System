@@ -76,34 +76,6 @@ def clean(df):
     return df.reset_index(drop=True)
 
 
-def add_time_features(df):
-    """Add calendar features from a timestamp/date column."""
-    df = df.copy()
-    ts = None
-    if "timestamp" in df.columns:
-        ts = pd.to_datetime(df["timestamp"], errors="coerce")
-    elif "date" in df.columns:
-        ts = pd.to_datetime(df["date"], errors="coerce")
-    if ts is None or ts.isna().all():
-        df["hour"] = 12
-        df["day_of_week"] = 2
-        df["month"] = 6
-        df["day_of_year"] = 160
-        return df
-    df["hour"] = ts.dt.hour.fillna(12)
-    df["day_of_week"] = ts.dt.day_of_week.fillna(2)
-    df["month"] = ts.dt.month.fillna(6)
-    df["day_of_year"] = ts.dt.day_of_year.fillna(160)
-    return df
-
-
-def feature_columns(df):
-    """Numeric feature columns actually present in the data."""
-    cols = [c for c in POLLUTANTS + WEATHER +
-            ["hour", "day_of_week", "month", "day_of_year"] if c in df.columns]
-    return cols
-
-
 def _obs_timestamps(df):
     """Best-effort parse of the observation timestamp/date column."""
     if "timestamp" in df.columns:

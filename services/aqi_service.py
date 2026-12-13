@@ -74,8 +74,3 @@ def recommendations(category):
         ],
     }
     return texts.get(category, texts["Moderate"])
-
-
-def overall_status(aqi):
-    name, color, _ = categorize(aqi)
-    return name, color
