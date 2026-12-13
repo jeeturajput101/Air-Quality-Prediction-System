@@ -75,9 +75,23 @@ Open http://127.0.0.1:5000 — register an account and explore the dashboard.
 For production, serve with a real WSGI server instead of `app.py`, e.g.:
 
 ```bash
-waitress-serve --call app:create_app --host=0.0.0.0 --port=8000
-# or on Linux: gunicorn -w 4 -b 0.0.0.0:8000 "app:create_app()"
+waitress-serve --listen=0.0.0.0:8000 wsgi:application
+# or on Linux: gunicorn -w 4 -b 0.0.0.0:8000 wsgi:application
 ```
+
+### Deploying to Render.com (free tier)
+
+1. Push this repo to GitHub.
+2. Render Dashboard → **New → Blueprint** → select the repo.
+   `render.yaml` is included: it installs dependencies, trains the model
+   (`python -m models.train_model` — required because `best_model.joblib`
+   is git-ignored), and starts the app with waitress.
+3. `SECRET_KEY` is generated automatically; `FLASK_SECURE_COOKIES=1` is set
+   (Render serves HTTPS). Add a custom domain under **Settings → Custom Domains**.
+
+Other hosts (Heroku/Railway/VPS) can use the `Procfile`:
+`web: waitress-serve --listen=0.0.0.0:$PORT wsgi:application`
+and set `SECRET_KEY` + `FLASK_SECURE_COOKIES=1` in the host's env vars.
 
 ## Dataset
 

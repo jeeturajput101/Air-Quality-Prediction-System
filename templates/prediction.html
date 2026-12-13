@@ -25,10 +25,11 @@
     </div>
   </form>
   <p class="text-muted small mt-3 mb-0">
-    Forecasts use the most recent pollutant readings for the selected city as the
-    "current" input — a documented approximation since no live sensor feed is connected.
-    The model predicts AQI from same-time pollutant/weather features; no future
-    pollutant measurements are used as inputs.
+    Forecasts predict <strong>tomorrow's AQI</strong> (or up to 7 days ahead) from the most
+    recent pollutant/weather readings for the selected city, the target day's calendar
+    features, and the city's historical baseline. Live Open-Meteo readings are used when
+    available, otherwise the latest historical observation is used. No future pollutant
+    measurements are used as inputs.
   </p>
 </div></div>
 
@@ -36,10 +37,10 @@
 <div class="row g-3 mb-4">
   {% for r in forecast_results %}
   <div class="col-md-4"><div class="card"><div class="card-body text-center">
-    <small class="text-muted">Horizon {{ r.horizon }} — {{ forecast_city }}</small>
+    <small class="text-muted">{{ r.horizon }} ahead — {{ forecast_city }}</small>
     <h2 style="color:{{ r.color }}">{{ r.predicted_aqi }}</h2>
     <span class="badge" style="background:{{ r.color }}">{{ r.category }}</span>
-    <div class="small text-muted mt-2">model: {{ r.model_name }}</div>
+    <div class="small text-muted mt-2">{{ r.model_name }} · next-day forecast</div>
   </div></div></div>
   {% endfor %}
 </div>
@@ -49,7 +50,8 @@
   <div class="col-lg-6"><div class="card"><div class="card-body">
     <h6>Manual prediction (JSON API)</h6>
     <p class="text-muted small">POST to <code>/prediction/api/predict</code> with JSON:
-    <code>{"pm25":35,"pm10":80,"no2":40,"so2":10,"co":1.2,"o3":60,"temperature":30,"humidity":55}</code></p>
+    <code>{"pm25":35,"pm10":80,"no2":40,"so2":10,"co":1.2,"o3":60,"temperature":30,"humidity":55,"city":"Delhi","horizon_days":1}</code><br>
+    <code>city</code> and <code>horizon_days</code> (1–30) are optional; pm25/pm10 are required.</p>
   </div></div></div>
   <div class="col-lg-6"><div class="card"><div class="card-body">
     <h6>Prediction history</h6>

@@ -11,25 +11,32 @@
 {% if g.user %}
 <div class="d-flex" id="wrapper">
   <nav id="sidebar" class="bg-dark text-white p-3" style="min-width:230px;min-height:100vh;">
-    <div class="mb-4">
-      <h5 class="text-white mb-0">🌿 AirSense AI</h5>
-      <small class="text-secondary">Air Quality Intelligence</small>
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <div>
+        <h5 class="text-white mb-0">AirSense AI</h5>
+        <small class="text-secondary">Air Quality Intelligence</small>
+      </div>
+      <button id="sidebarClose" class="btn btn-sm btn-outline-light d-md-none"
+              aria-label="Close menu">&times;</button>
     </div>
+    {% set ep = request.endpoint or '' %}
     <ul class="nav flex-column">
-      <li class="nav-item"><a class="nav-link text-white-50" href="{{ url_for('dashboard.index') }}">Dashboard</a></li>
-      <li class="nav-item"><a class="nav-link text-white-50" href="{{ url_for('monitoring.index') }}">AQI Monitoring</a></li>
-      <li class="nav-item"><a class="nav-link text-white-50" href="{{ url_for('prediction.index') }}">AQI Prediction</a></li>
-      <li class="nav-item"><a class="nav-link text-white-50" href="{{ url_for('analysis.index') }}">Pollution Analysis</a></li>
-      <li class="nav-item"><a class="nav-link text-white-50" href="{{ url_for('comparison.index') }}">City Comparison</a></li>
-      <li class="nav-item"><a class="nav-link text-white-50" href="{{ url_for('auth.recommendations') }}">Health Recommendations</a></li>
-      <li class="nav-item"><a class="nav-link text-white-50" href="{{ url_for('upload.index') }}">Dataset Upload</a></li>
-      <li class="nav-item"><a class="nav-link text-white-50" href="{{ url_for('reports.index') }}">Reports</a></li>
-      <li class="nav-item"><a class="nav-link text-white-50" href="{{ url_for('profile.index') }}">Profile</a></li>
+      <li class="nav-item"><a class="nav-link text-white-50 {{ 'active' if ep.startswith('dashboard') }}" href="{{ url_for('dashboard.index') }}">Dashboard</a></li>
+      <li class="nav-item"><a class="nav-link text-white-50 {{ 'active' if ep.startswith('monitoring') }}" href="{{ url_for('monitoring.index') }}">AQI Monitoring</a></li>
+      <li class="nav-item"><a class="nav-link text-white-50 {{ 'active' if ep.startswith('prediction') }}" href="{{ url_for('prediction.index') }}">AQI Prediction</a></li>
+      <li class="nav-item"><a class="nav-link text-white-50 {{ 'active' if ep.startswith('analysis') }}" href="{{ url_for('analysis.index') }}">Pollution Analysis</a></li>
+      <li class="nav-item"><a class="nav-link text-white-50 {{ 'active' if ep.startswith('comparison') }}" href="{{ url_for('comparison.index') }}">City Comparison</a></li>
+      <li class="nav-item"><a class="nav-link text-white-50 {{ 'active' if ep == 'auth.recommendations' }}" href="{{ url_for('auth.recommendations') }}">Health Recommendations</a></li>
+      <li class="nav-item"><a class="nav-link text-white-50 {{ 'active' if ep.startswith('upload') }}" href="{{ url_for('upload.index') }}">Dataset Upload</a></li>
+      <li class="nav-item"><a class="nav-link text-white-50 {{ 'active' if ep.startswith('reports') }}" href="{{ url_for('reports.index') }}">Reports</a></li>
+      <li class="nav-item"><a class="nav-link text-white-50 {{ 'active' if ep.startswith('profile') }}" href="{{ url_for('profile.index') }}">Profile</a></li>
     </ul>
     <hr class="border-secondary">
     <a class="nav-link text-white-50" href="{{ url_for('auth.logout') }}">Logout</a>
   </nav>
-  <div class="flex-grow-1 p-4">
+  <div class="flex-grow-1 p-4" id="mainContent">
+    <button id="sidebarOpen" class="btn btn-outline-success btn-sm d-md-none mb-3"
+            aria-label="Open menu">&#9776; Menu</button>
 {% else %}
 <div class="container py-4">
 {% endif %}
@@ -53,6 +60,25 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% if g.user %}
+<script>
+// Mobile sidebar toggle (desktop sidebar is always visible via CSS).
+document.addEventListener('DOMContentLoaded', function () {
+  var sidebar = document.getElementById('sidebar');
+  var openBtn = document.getElementById('sidebarOpen');
+  var closeBtn = document.getElementById('sidebarClose');
+  if (openBtn) openBtn.addEventListener('click', function () {
+    sidebar.classList.add('open');
+  });
+  if (closeBtn) closeBtn.addEventListener('click', function () {
+    sidebar.classList.remove('open');
+  });
+  sidebar.querySelectorAll('a').forEach(function (a) {
+    a.addEventListener('click', function () { sidebar.classList.remove('open'); });
+  });
+});
+</script>
+{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>
