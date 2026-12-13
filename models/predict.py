@@ -20,12 +20,24 @@ META_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 
 @lru_cache(maxsize=1)
-def load_model():
+def _load_model_cached():
     if not os.path.exists(MODEL_PATH):
-        return None, None
+        return None
     with open(META_PATH, encoding="utf-8") as f:
         meta = json.load(f)
     return joblib.load(MODEL_PATH), meta
+
+
+def load_model():
+    """Load the trained model; a missing/corrupt model is NOT cached so a
+    model trained after app start is picked up without a restart."""
+    if not os.path.exists(MODEL_PATH):
+        return None, None
+    try:
+        return _load_model_cached()
+    except Exception:
+        _load_model_cached.cache_clear()
+        return None, None
 
 
 def aqi_category(aqi):
