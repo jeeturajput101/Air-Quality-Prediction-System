@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}AQI Prediction — AirSense AI{% endblock %}
+{% block content %}
+<h2 class="mb-3">AQI Prediction</h2>
+
+<div class="card mb-4"><div class="card-body">
+  <form method="post" action="{{ url_for('prediction.forecast') }}" class="row g-3 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label">City</label>
+      <select name="city" class="form-select">
+        {% for c in cities %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Forecast horizon</label>
+      <select name="horizon" class="form-select">
+        <option value="1">Next 1 day</option>
+        <option value="3">Next 3 days</option>
+        <option value="7">Next 7 days</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <button class="btn btn-success">Predict AQI</button>
+      {% if not model_ready %}<span class="badge bg-warning text-dark ms-2">Model not trained</span>{% endif %}
+    </div>
+  </form>
+  <p class="text-muted small mt-3 mb-0">
+    Forecasts use the most recent pollutant readings for the selected city as the
+    "current" input — a documented approximation since no live sensor feed is connected.
+    The model predicts AQI from same-time pollutant/weather features; no future
+    pollutant measurements are used as inputs.
+  </p>
+</div></div>
+
+{% if forecast_results %}
+<div class="row g-3 mb-4">
+  {% for r in forecast_results %}
+  <div class="col-md-4"><div class="card"><div class="card-body text-center">
+    <small class="text-muted">Horizon {{ r.horizon }} — {{ forecast_city }}</small>
+    <h2 style="color:{{ r.color }}">{{ r.predicted_aqi }}</h2>
+    <span class="badge" style="background:{{ r.color }}">{{ r.category }}</span>
+    <div class="small text-muted mt-2">model: {{ r.model_name }}</div>
+  </div></div></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="row">
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h6>Manual prediction (JSON API)</h6>
+    <p class="text-muted small">POST to <code>/prediction/api/predict</code> with JSON:
+    <code>{"pm25":35,"pm10":80,"no2":40,"so2":10,"co":1.2,"o3":60,"temperature":30,"humidity":55}</code></p>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h6>Prediction history</h6>
+    {% if history %}
+    <table class="table table-sm">
+      <thead><tr><th>AQI</th><th>Category</th><th>City</th><th>Horizon</th><th>When</th></tr></thead>
+      <tbody>
+      {% for h in history %}
+      <tr><td>{{ h.predicted_aqi }}</td><td>{{ h.category }}</td><td>{{ h.city }}</td><td>{{ h.horizon }}</td><td>{{ h.created_at }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="text-muted">No predictions yet.</p>{% endif %}
+  </div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/prediction.js') }}"></script>
+{% endblock %}

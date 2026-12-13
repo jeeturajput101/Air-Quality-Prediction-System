@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}City Comparison — AirSense AI{% endblock %}
+{% block content %}
+<h2 class="mb-3">City-wise Air Quality Comparison</h2>
+<div class="card mb-4"><div class="card-body">
+  <h6>Mean AQI by City</h6>
+  <canvas id="cityChart" height="90"></canvas>
+</div></div>
+<div class="card"><div class="card-body table-responsive">
+  <table class="table table-hover align-middle">
+    <thead><tr>
+      <th>City</th><th>Mean AQI</th><th>Records</th>
+      {% for p in pollutant_labels %}<th>{{ p }}</th>{% endfor %}
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+      <td><strong>{{ r.city }}</strong></td>
+      <td><span class="badge" style="background:{{ '#22c55e' if r.aqi<=100 else '#eab308' if r.aqi<=150 else '#ef4444' }}">{{ r.aqi }}</span></td>
+      <td>{{ r.records }}</td>
+      {% for p in pollutant_labels|map('lower')|list %}<td>{{ r[p] }}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="text-muted small mb-0">Based on the bundled historical sample dataset.</p>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/comparison.js') }}"></script>
+<script>
+var cityAqi = {{ city_aqi|tojson }};
+new Chart(document.getElementById('cityChart'), {
+  type:'bar',
+  data:{labels:Object.keys(cityAqi), datasets:[{data:Object.values(cityAqi),
+    backgroundColor:Object.values(cityAqi).map(v=>v<=100?'#22c55e':v<=150?'#eab308':'#ef4444')}]},
+  options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}
+});
+</script>
+{% endblock %}

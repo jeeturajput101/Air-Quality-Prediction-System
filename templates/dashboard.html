@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — AirSense AI{% endblock %}
+{% block content %}
+<h2 class="mb-4">Air Quality Dashboard</h2>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card border-{{ 'success' if aqi and aqi<=100 else 'warning' }}">
+      <div class="card-body">
+        <small class="text-muted">Latest AQI (historical sample)</small>
+        <h2 class="mb-0" style="color:{{ color or '#64748b' }}">{{ '%.0f'|format(aqi) if aqi else 'N/A' }}</h2>
+        <span class="badge" style="background:{{ color or '#64748b' }}">{{ category }}</span>
+      </div>
+    </div>
+  </div>
+  {% for p, v in pollutant_means.items() %}
+  <div class="col">
+    <div class="card"><div class="card-body text-center">
+      <small class="text-muted">{{ p|upper }}</small>
+      <h5 class="mb-0">{{ v }} <small class="text-muted">µg/m³</small></h5>
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card mb-4">
+  <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div>
+      <small class="text-muted">Live AQI — {{ live.city if live else live_city }}</small><br>
+      <span class="fs-3 fw-bold" style="color:{{ live.color if live else '#64748b' }}">{{ '%.0f'|format(live.aqi) if live else '—' }}</span>
+      <span class="badge ms-1" style="background:{{ live.color if live else '#64748b' }}">{{ live.category if live else 'N/A' }}</span>
+    </div>
+    {% if live %}
+    <div class="text-muted small">
+      {% for k, v in live.pollutants.items() %}{% if v is not none %}{{ k|upper }} {{ v }} · {% endif %}{% endfor %}
+      <br>Updated {{ live.fetched_at }} · Source: {{ live.source }}
+    </div>
+    {% else %}
+    <div class="text-muted small">Live data unavailable — showing historical sample data.</div>
+    {% endif %}
+    <a class="btn btn-sm btn-outline-success ms-auto" href="{{ url_for('monitoring.index', city=live_city) }}">Open live monitoring</a>
+  </div>
+</div>
+
+{% if latest is not none %}
+<div class="card mb-4"><div class="card-body">
+  <h6>Latest reading</h6>
+  <div class="row text-center">
+    {% for k in ['pm25','pm10','no2','so2','co','o3','temperature','humidity'] %}
+      {% if latest[k] is not none %}
+      <div class="col"><strong>{{ latest[k] }}</strong><br><small class="text-muted">{{ k|upper }}</small></div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</div></div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="card-body">
+    <h6>AQI Trend (historical sample)</h6>
+    <canvas id="trendChart" height="110"></canvas>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-body">
+    <h6>Pollutant Averages</h6>
+    <canvas id="pollutantChart" height="220"></canvas>
+  </div></div></div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h6>City-wise Mean AQI</h6>
+    <canvas id="cityChart" height="200"></canvas>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h6>Health Guidance — {{ category }}</h6>
+    <p class="text-muted">{{ desc }}</p>
+    <ul class="mb-0">{% for r in recs %}<li>{{ r }}</li>{% endfor %}</ul>
+    <a href="{{ url_for('auth.recommendations') }}" class="btn btn-sm btn-outline-success mt-3">View all categories</a>
+  </div></div></div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+new Chart(document.getElementById('trendChart'), {
+  type:'line',
+  data:{labels:{{ trend_labels|tojson }}, datasets:[{label:'AQI', data:{{ trend_values|tojson }}, borderColor:'#16a34a', tension:.3, fill:true, backgroundColor:'rgba(22,163,74,.08)'}]},
+  options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, suggestedMax:300}}}
+});
+new Chart(document.getElementById('pollutantChart'), {
+  type:'bar',
+  data:{labels:{{ pollutant_means.keys()|list|tojson }}, datasets:[{data:{{ pollutant_means.values()|list|tojson }}, backgroundColor:['#22c55e','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#06b6d4']}]},
+  options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}
+});
+new Chart(document.getElementById('cityChart'), {
+  type:'bar',
+  data:{labels:{{ city_means.keys()|list|tojson }}, datasets:[{data:{{ city_means.values()|list|tojson }}, backgroundColor:'#0ea5e9'}]},
+  options:{indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true}}}
+});
+</script>
+{% endblock %}

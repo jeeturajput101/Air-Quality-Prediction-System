@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Health Recommendations — AirSense AI{% endblock %}
+{% block content %}
+<h2 class="mb-3">Health Recommendations by AQI Category</h2>
+<p class="text-muted">General educational guidance only — not medical advice.
+Always follow local public health advisories.</p>
+<div class="row g-3">
+  {% for r in rows %}
+  <div class="col-md-6 col-lg-4"><div class="card h-100">
+    <div class="card-header text-white" style="background:{{ r.color }}">
+      {{ r.name }} <small>(AQI {{ r.lo }}–{{ r.hi }})</small>
+    </div>
+    <div class="card-body">
+      <p class="text-muted small">{{ r.desc }}</p>
+      <ul class="mb-0">{% for t in r.tips %}<li>{{ t }}</li>{% endfor %}</ul>
+    </div>
+  </div></div>
+  {% endfor %}
+</div>
+{% endblock %}

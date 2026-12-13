@@ -1,0 +1,47 @@
+{
+  "model_name": "RandomForest",
+  "features": [
+    "pm25",
+    "pm10",
+    "no2",
+    "so2",
+    "co",
+    "o3",
+    "temperature",
+    "humidity",
+    "hour",
+    "day_of_week",
+    "month",
+    "day_of_year"
+  ],
+  "metrics": {
+    "LinearRegression": {
+      "MAE": 11.508,
+      "RMSE": 13.618,
+      "R2": 0.8273
+    },
+    "DecisionTree": {
+      "MAE": 0.008,
+      "RMSE": 0.106,
+      "R2": 1.0
+    },
+    "RandomForest": {
+      "MAE": 0.01,
+      "RMSE": 0.106,
+      "R2": 1.0
+    },
+    "GradientBoosting": {
+      "MAE": 0.038,
+      "RMSE": 0.124,
+      "R2": 1.0
+    }
+  },
+  "best_metrics": {
+    "MAE": 0.01,
+    "RMSE": 0.106,
+    "R2": 1.0
+  },
+  "train_rows": 139182,
+  "test_rows": 34796,
+  "dataset": "air_quality.csv"
+}

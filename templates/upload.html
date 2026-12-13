@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Dataset Upload — AirSense AI{% endblock %}
+{% block content %}
+<h2 class="mb-3">Air Quality Dataset Upload</h2>
+
+<div class="card mb-4"><div class="card-body">
+  <h6>Upload a CSV dataset</h6>
+  <p class="text-muted small">Required columns: <code>pm25, pm10, no2, so2, co, o3</code>.
+  Optional: <code>temperature, humidity, city, date/timestamp</code>. Aliases like
+  <code>PM2.5</code>, <code>NO2</code>, <code>temp</code> are accepted. Missing values
+  and duplicates are handled during validation.</p>
+  <form method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <input type="file" name="dataset" class="form-control" accept=".csv" required>
+    </div>
+    <div class="col-auto"><button class="btn btn-success">Upload &amp; Validate</button></div>
+  </form>
+</div></div>
+
+<div class="card"><div class="card-body">
+  <h6>Your uploaded datasets</h6>
+  {% if datasets %}
+  <table class="table table-sm">
+    <thead><tr><th>Filename</th><th>Rows</th><th>Cols</th><th>Uploaded</th><th></th></tr></thead>
+    <tbody>
+    {% for d in datasets %}
+    <tr>
+      <td>{{ d.filename }}</td><td>{{ d.num_rows }}</td><td>{{ d.num_cols }}</td><td>{{ d.uploaded_at }}</td>
+      <td>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('upload.preview', dataset_id=d.id) }}">Preview</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('upload.download', dataset_id=d.id) }}">Download</a>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="text-muted mb-0">No datasets uploaded yet.</p>{% endif %}
+</div></div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}AQI Monitoring — AirSense AI{% endblock %}
+{% block content %}
+<h2 class="mb-3">AQI Monitoring</h2>
+<form method="get" class="row g-2 mb-4 align-items-end">
+  <div class="col-auto">
+    <label class="form-label mb-0">City</label>
+    <select name="city" class="form-select" onchange="this.form.submit()">
+      {% for c in cities %}<option value="{{ c }}" {% if c==city %}selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto text-muted small pt-2">{{ n_records }} historical records shown</div>
+</form>
+
+<div class="card mb-4" id="liveCard">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="mb-0">Live AQI — {{ live.city if live else city }}
+        <span class="badge text-bg-success">Real-time</span></h6>
+      <small class="text-muted" id="liveUpdated">{% if live %}Updated {{ live.fetched_at }}{% endif %}</small>
+    </div>
+    <div class="row align-items-center">
+      <div class="col-auto">
+        <h2 id="liveAqi" style="color:{{ live.color if live else '#64748b' }}">{{ '%.0f'|format(live.aqi) if live else '—' }}</h2>
+        <span class="badge" id="liveCategory" style="background:{{ live.color if live else '#64748b' }}">{{ live.category if live else 'N/A' }}</span>
+      </div>
+      <div class="col">
+        <div class="row text-center">
+          {% for k in ['pm25','pm10','no2','so2','co','o3'] %}
+          <div class="col"><strong id="live-{{ k }}">{{ live.pollutants[k] if live and live.pollutants.get(k) is not none else '—' }}</strong><br><small class="text-muted">{{ k|upper }}</small></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <p class="text-muted small mb-0" id="liveStatus">{% if not live %}Live data unavailable — showing historical records only.{% endif %}</p>
+    <small class="text-muted">Source: Open-Meteo Air Quality API · auto-refreshes every 60s · general info, not medical advice</small>
+  </div>
+</div>
+
+<div class="card mb-4"><div class="card-body">
+  <h6>AQI Trend — {{ city }}</h6>
+  <canvas id="trendChart" height="90"></canvas>
+</div></div>
+<div class="row">
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h6>Recent Pollutant Averages (last 30 readings)</h6>
+    <canvas id="pollChart" height="220"></canvas>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h6>Latest Observation</h6>
+    {% if latest is not none %}
+    <table class="table table-sm">
+      <tbody>
+      {% for k in ['pm25','pm10','no2','so2','co','o3','temperature','humidity','aqi'] %}
+        {% if latest[k] is not none %}
+        <tr><td>{{ k|upper }}</td><td class="text-end">{{ latest[k] }}</td></tr>
+        {% endif %}
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="text-muted">No data for this city.</p>{% endif %}
+  </div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+new Chart(document.getElementById('trendChart'), {
+  type:'line',
+  data:{labels:{{ trend_labels|tojson }}, datasets:[{label:'AQI', data:{{ trend_values|tojson }}, borderColor:'#16a34a', tension:.3}]},
+  options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}
+});
+new Chart(document.getElementById('pollChart'), {
+  type:'radar',
+  data:{labels:{{ pollutant_labels|tojson }}, datasets:[{data:{{ pollutant_values|tojson }}, backgroundColor:'rgba(14,165,233,.2)', borderColor:'#0ea5e9'}]},
+  options:{scales:{r:{beginAtZero:true}}}
+});
+
+// Poll the live AQI endpoint so the card stays fresh without reloads.
+const liveCity = {{ city|tojson }};
+async function refreshLive() {
+  try {
+    const r = await fetch('/monitoring/api/live?city=' + encodeURIComponent(liveCity));
+    const d = await r.json();
+    const status = document.getElementById('liveStatus');
+    if (!d.available) {
+      status.textContent = 'Live data unavailable — showing historical records only.';
+      return;
+    }
+    const aqiEl = document.getElementById('liveAqi');
+    aqiEl.textContent = Math.round(d.aqi);
+    aqiEl.style.color = d.color;
+    const catEl = document.getElementById('liveCategory');
+    catEl.textContent = d.category;
+    catEl.style.background = d.color;
+    for (const [k, v] of Object.entries(d.pollutants || {})) {
+      const el = document.getElementById('live-' + k);
+      if (el && v !== null && v !== undefined) el.textContent = v;
+    }
+    document.getElementById('liveUpdated').textContent = 'Updated ' + d.fetched_at;
+    status.textContent = '';
+  } catch (e) { /* keep last known values on network errors */ }
+}
+setInterval(refreshLive, 60000);
+</script>
+{% endblock %}

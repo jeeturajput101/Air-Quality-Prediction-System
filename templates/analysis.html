@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Pollution Analysis — AirSense AI{% endblock %}
+{% block content %}
+<h2 class="mb-3">Pollution Analysis</h2>
+<form method="get" class="row g-2 mb-4 align-items-end">
+  <div class="col-auto">
+    <label class="form-label mb-0">City</label>
+    <select name="city" class="form-select" onchange="this.form.submit()">
+      {% for c in cities %}<option value="{{ c }}" {% if c==city %}selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select>
+  </div>
+</form>
+
+<div class="row g-3 mb-4">
+  {% for p, s in stats.items() %}
+  <div class="col"><div class="card"><div class="card-body text-center">
+    <small class="text-muted">{{ p|upper }} mean</small>
+    <h5 class="mb-0">{{ s.mean }}</h5>
+    <small class="text-muted">{{ s.min }} – {{ s.max }}</small>
+  </div></div></div>
+  {% endfor %}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-8"><div class="card"><div class="card-body">
+    <h6>AQI Trend — {{ city }}</h6>
+    <canvas id="aqiChart" height="100"></canvas>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-body">
+    <h6>Pollutant Trends (normalized)</h6>
+    <canvas id="polChart" height="220"></canvas>
+  </div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h6>AQI Category Distribution</h6>
+    <canvas id="distChart" height="220"></canvas>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h6>Highest Pollution Days</h6>
+    <table class="table table-sm">
+      <thead><tr><th>Date</th><th>AQI</th></tr></thead>
+      <tbody>
+      {% for d in high_days %}<tr><td>{{ d.date }}</td><td>{{ d.aqi }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/analysis.js') }}"></script>
+<script>
+new Chart(document.getElementById('aqiChart'), {
+  type:'line',
+  data:{labels:{{ labels|tojson }}, datasets:[{label:'AQI', data:{{ aqi|tojson }}, borderColor:'#16a34a', tension:.3, fill:true, backgroundColor:'rgba(22,163,74,.07)'}]},
+  options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}
+});
+var polLabels = Object.keys({{ pollutant_series|tojson }});
+var colors = ['#22c55e','#3b82f6','#f59e0b','#ef4444','#8b5cf6','#06b6d4'];
+new Chart(document.getElementById('polChart'), {
+  type:'line',
+  data:{labels:{{ labels|tojson }}, datasets:polLabels.map((k,i)=>({label:k.toUpperCase(), data:{{ pollutant_series|tojson }}[k], borderColor:colors[i%6], tension:.3, pointRadius:0}))},
+  options:{plugins:{legend:{position:'bottom', labels:{boxWidth:12}}}, scales:{y:{beginAtZero:true}}}
+});
+new Chart(document.getElementById('distChart'), {
+  type:'doughnut',
+  data:{labels:{{ dist.keys()|list|tojson }}, datasets:[{data:{{ dist.values()|list|tojson }}, backgroundColor:['#22c55e','#84cc16','#eab308','#f97316','#ef4444','#7f1d1d']}]},
+  options:{plugins:{legend:{position:'bottom'}}}
+});
+</script>
+{% endblock %}

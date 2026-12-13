@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Profile — AirSense AI{% endblock %}
+{% block content %}
+<h2 class="mb-3">User Profile</h2>
+<div class="row">
+  <div class="col-lg-5"><div class="card"><div class="card-body">
+    <h6>Account</h6>
+    <p class="mb-1"><strong>Username:</strong> {{ user.username }}</p>
+    <p class="mb-1"><strong>Email:</strong> {{ user.email }}</p>
+    <p class="text-muted small mb-0">Member since {{ user.created_at }}</p>
+    <hr>
+    <h6>Update details</h6>
+    <form method="post" action="{{ url_for('profile.update') }}">
+      <div class="mb-2"><input type="email" name="email" class="form-control" value="{{ user.email }}" required></div>
+      <div class="mb-2"><input type="password" name="current_password" class="form-control" placeholder="Current password (only if changing password)"></div>
+      <div class="mb-3"><input type="password" name="new_password" class="form-control" placeholder="New password (leave blank to keep)"></div>
+      <button class="btn btn-success btn-sm">Save</button>
+    </form>
+  </div></div></div>
+  <div class="col-lg-7"><div class="card"><div class="card-body">
+    <h6>Prediction activity</h6>
+    {% if predictions %}
+    <p class="text-muted small">{{ predictions|length }} prediction(s) recorded.</p>
+    <table class="table table-sm">
+      <thead><tr><th>AQI</th><th>Category</th><th>City</th><th>When</th></tr></thead>
+      <tbody>
+      {% for p in predictions|reverse %}
+      <tr><td>{{ p.predicted_aqi }}</td><td>{{ p.category }}</td><td>{{ p.city }}</td><td>{{ p.created_at }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="text-muted">No predictions yet.</p>{% endif %}
+  </div></div></div>
+</div>
+{% endblock %}
